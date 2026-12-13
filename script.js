@@ -67,27 +67,45 @@ function fillChallan(data, clearOthers) {
   if (typeof calcAll === 'function') calcAll();
 }
 
-/* ---- Auto calculation (ASTM D1250 Table 53B / 54B, generalized products) ---- */
-function _alpha(rho) {            // rho = density @15°C in kg/m³
+/* ---- Auto calculation: ASTM D1250-80 / API 2540 (1980) Tables 53B, 54B & 56 ----
+   Rounding follows the 1980 implementation procedure (half-up on the written figure):
+   - observed density -> 0.1 kg/m3, temperature -> nearest 0.05 °C
+   - Table 53B iteration: CTL to 6 dp, density @15 to 3 dp, stop when change < 0.05 kg/m3
+     (0.07 in the transition zone); final density @15 to 0.1 kg/m3
+   - Table 54B VCF (table value) to 4 dp; Table 56 WCF to 4 dp
+   - net volume to whole litres, metric tons to 3 dp                                   */
+function _r(x, d) {                 // half-up rounding, safe against binary float error
+  const s = Number(x).toPrecision(15);
+  const v = Math.round(Math.abs(Number(s + 'e' + d)) + 1e-9) * (x < 0 ? -1 : 1);
+  return Number(v + 'e-' + d);
+}
+function _t05(t) { return _r(Math.round(_r(t, 6) / 0.05) * 0.05, 2); }   // nearest 0.05 °C
+function _alpha(rho) {            // rho = density @15°C in kg/m³ (Table 53B/54B constants)
   if (rho < 770.5) return 346.4228 / (rho * rho) + 0.4388 / rho;          // gasolines
   if (rho < 787.5) return -0.00336312 + 2680.3206 / (rho * rho);         // transition zone
   if (rho < 838.5) return 594.5418 / (rho * rho);                        // jet fuels / kerosene
   return 186.9696 / (rho * rho) + 0.4862 / rho;                          // fuel oils / diesel
 }
-function vcf54B(rho15, t) {       // Volume Correction Factor to 15°C
+function _ctl(rho15, t) {
   const a = _alpha(rho15), dt = t - 15;
   return Math.exp(-a * dt * (1 + 0.8 * a * dt));
 }
-function density15_53B(obs, t) {  // obs & result in kg/m³; includes glass hydrometer correction
+function vcf54B(rho15, t) {       // Table 54B: VCF to 15 °C, table value 4 dp
+  return _r(_ctl(_r(rho15, 1), _t05(t)), 4);
+}
+function density15_53B(obs, t) {  // Table 53B: obs & result in kg/m³, glass hydrometer correction included
+  obs = _r(obs, 1); t = _t05(t);
   const dt = t - 15;
   const corrected = obs * (1 - 0.000023 * dt - 0.00000002 * dt * dt);
-  let r = corrected;
-  for (let i = 0; i < 50; i++) {
-    const next = corrected / vcf54B(r, t);
-    if (Math.abs(next - r) < 1e-7) { r = next; break; }
+  let r = _r(corrected, 3);
+  for (let i = 0; i < 100; i++) {
+    const next = _r(corrected / _r(_ctl(r, t), 6), 3);
+    const lim = (next >= 770.5 && next < 787.5) ? 0.07 : 0.05;
+    const done = Math.abs(next - r) < lim;
     r = next;
+    if (done) break;
   }
-  return r;
+  return _r(r, 1);
 }
 function _num(v) {
   const n = parseFloat(String(v || '').replace(/,/g, '').trim());
@@ -119,19 +137,20 @@ function calcSide(side) {
   if (obs === null || temp === null) { outs.forEach(function (f) { _set(side + '_' + f, ''); }); return; }
   if (obs < 2) obs = obs * 1000;                 // g/ml -> kg/m³
 
-  const d15 = Math.round(density15_53B(obs, temp) / 1000 * 10000) / 10000;  // g/ml, 4 dp
-  const vcf = Math.round(vcf54B(d15 * 1000, temp) * 10000) / 10000;         // 4 dp
-  const wcf = Math.round((d15 - 0.0011) * 10000) / 10000;                   // weight in air
+  const d15kg = density15_53B(obs, temp);                // kg/m³, 1 dp
+  const d15 = _r(d15kg / 1000, 4);                       // g/ml, 4 dp
+  const vcf = vcf54B(d15kg, temp);                       // Table 54B, 4 dp
+  const wcf = _r((d15kg - 1.1) / 1000, 4);               // Table 56, weight in air, 4 dp
   _set(side + '_density15', d15.toFixed(4));
   _set(side + '_vcf', vcf.toFixed(4));
   _set(side + '_wcf', wcf.toFixed(4));
 
   if (vol === null) { ['netVolume','qtyMt','usBarrels'].forEach(function (f) { _set(side + '_' + f, ''); }); return; }
-  const net = Math.round(vol * vcf);                                         // litres @15°C
-  const mt = net * wcf / 1000;
+  const net = _r(vol * vcf, 0);                          // litres @15°C, whole litres
+  const mt = _r(net * wcf / 1000, 3);                    // metric tons in air, 3 dp
   _set(side + '_netVolume', String(net));
   _set(side + '_qtyMt', mt.toFixed(3));
-  _set(side + '_usBarrels', (net / 158.987).toFixed(2));
+  _set(side + '_usBarrels', _r(net / 158.987, 2).toFixed(2));
 }
 function calcAll() { calcSide('load'); calcSide('dis'); }
 

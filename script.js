@@ -10,7 +10,8 @@
  *   dis_P1_dip  / dis_P1_vol  / dis_P1_temp  / dis_P1_qty
  *   load_totalVol, load_totalTemp, load_totalQty  (dis_ same)
  *   load_obsDensity, load_density15, load_vcf, load_netVolume, load_wcf, load_qtyMt, load_usBarrels (dis_ same)
- *   load_remarks1..5, dis_remarks1..5
+ *   load_sealBy, load_seal1From, load_seal1To, load_seal2From, load_seal2To,
+ *   load_brokenSeal, load_sampleSeal, load_sealTotal (auto)   (dis_ same)
  *
  * You can also pass data in the URL: index.html?reportNo=R-101&challanNo=55
  * Every field can also be typed into directly on screen.
@@ -19,6 +20,7 @@
  * Density@15°C (ASTM Table 53B), VCF (Table 54B), WCF (= D15 - 0.0011), Net Volume,
  * Qty in M.Tons and U.S. Barrels (net litres / 158.987) are filled automatically.
  * Total Volume is the sum of the tank volumes.
+ * SEAL COUNT: Total = seals in range 1 + range 2 + Sample seal(s) - Broken seal(s).
  */
 
 // Sample values copied from the original PDF
@@ -48,11 +50,10 @@ const SAMPLE_DATA = {
   "load_netVolume": "360308",
   "load_wcf": "0.9756",
   "load_qtyMt": "351.516",
-  "load_remarks1": "Total =   36  Plastic Sealed by SOSCL (SNTT)",
-  "load_remarks2": "JP- 148449         --  JP- 148483",
-  "load_remarks3": "JP-                     --  JP-",
-  "load_remarks4": "Broken Seal: JP -",
-  "load_remarks5": "Sample: JP - 137887"
+  "load_sealBy": "SOSCL (SNTT)",
+  "load_seal1From": "148449",
+  "load_seal1To": "148483",
+  "load_sampleSeal": "137887"
 };
 
 function fillChallan(data, clearOthers) {
@@ -152,7 +153,35 @@ function calcSide(side) {
   _set(side + '_qtyMt', mt.toFixed(3));
   _set(side + '_usBarrels', _r(net / 158.987, 2).toFixed(2));
 }
-function calcAll() { calcSide('load'); calcSide('dis'); }
+
+/* ---- Seal count ----
+   Total = (range 1) + (range 2) + sample seal numbers - broken seal numbers
+   A range counts both ends (148449 .. 148483 = 35). Only one end filled = 1 seal.
+   Broken / Sample may hold several numbers ("148450, 148460") or a range ("148450-148452"). */
+function _intOf(v) { const m = String(v || '').match(/\d+/); return m ? parseInt(m[0], 10) : null; }
+function _countRange(a, b) {
+  const x = _intOf(a), y = _intOf(b);
+  if (x !== null && y !== null) return Math.abs(y - x) + 1;
+  return (x !== null || y !== null) ? 1 : 0;
+}
+function _countList(v) {
+  let s = String(v || ''), n = 0;
+  s = s.replace(/(\d+)\s*(?:-{1,2}|–|to)\s*(?:JP\s*[-:]?\s*)?(\d+)/gi, function (_, a, b) {
+    n += Math.abs(parseInt(b, 10) - parseInt(a, 10)) + 1; return ' ';
+  });
+  const rest = s.match(/\d+/g);
+  return n + (rest ? rest.length : 0);
+}
+function calcSeals(side) {
+  const g = function (f) { return _get(side + '_' + f); };
+  const any = ['seal1From','seal1To','seal2From','seal2To','brokenSeal','sampleSeal']
+    .some(function (f) { return /\d/.test(g(f)); });
+  if (!any) { _set(side + '_sealTotal', ''); return; }
+  const total = _countRange(g('seal1From'), g('seal1To')) + _countRange(g('seal2From'), g('seal2To'))
+              + _countList(g('sampleSeal')) - _countList(g('brokenSeal'));
+  _set(side + '_sealTotal', String(Math.max(total, 0)));
+}
+function calcAll() { calcSide('load'); calcSide('dis'); calcSeals('load'); calcSeals('dis'); }
 
 function getChallanData() {
   const out = {};

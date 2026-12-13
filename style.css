@@ -1,0 +1,73 @@
+/* Calibri-compatible font (Carlito has the same letter widths as Calibri) */
+@font-face { font-family: "FormCalibri"; src: local("Calibri"), url("assets/fonts/Carlito-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "FormCalibri"; src: local("Calibri Bold"), local("Calibri-Bold"), url("assets/fonts/Carlito-Bold.ttf") format("truetype"); font-weight: 700; }
+
+@page { size: A4 portrait; margin: 0; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { background: #e9ecef; }
+body { font-family: "FormCalibri", Calibri, Carlito, sans-serif; color: #000; padding: 24px 0; }
+
+/* A4 white page: 210mm x 297mm */
+.sheet {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0,0,0,.18);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Original form coordinates (pt), centred horizontally on A4 */
+.form { position: absolute; left: -8.36pt; top: 0; width: 612pt; height: 792pt; }
+
+.ln   { position: absolute; background: #000; }
+.logo { position: absolute; display: block; }
+
+.tx, .fd {
+  position: absolute;
+  white-space: pre;
+  line-height: 1;
+  font-weight: 400;
+  overflow: visible;
+}
+.fd   { outline: none; min-height: 1em; }
+.b    { font-weight: 700; }
+.c    { text-align: center; }
+
+@media screen {
+  .fd:hover { background: rgba(13,110,253,.08); }
+  .fd:focus { background: rgba(13,110,253,.15); }
+}
+
+/* Layout under the page with the Print button */
+.controls {
+  width: 210mm;
+  margin: 16px auto 0;
+  padding: 14px 18px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.12);
+  display: flex;
+  justify-content: center;
+}
+.print-btn {
+  font: 600 16px/1 system-ui, sans-serif;
+  padding: 12px 36px;
+  border: 0;
+  border-radius: 6px;
+  background: #0d6efd;
+  color: #fff;
+  cursor: pointer;
+}
+.print-btn:hover { background: #0b5ed7; }
+
+@media print {
+  html, body { background: #fff; padding: 0; }
+  .sheet { margin: 0; box-shadow: none; }
+  .no-print { display: none !important; }
+}

@@ -22,8 +22,9 @@ body { font-family: "FormCalibri", Calibri, Carlito, sans-serif; color: #000; pa
   print-color-adjust: exact;
 }
 
-/* Original form coordinates (pt), centred horizontally on A4 */
-.form { position: absolute; left: -8.36pt; top: 0; width: 612pt; height: 792pt; }
+/* Original form coordinates (pt). The form is scaled evenly (no stretching)
+   so its content fills A4 with 8mm side margins and equal ~11mm top/bottom margins. */
+.form { position: absolute; left: -44.86pt; top: -31.68pt; width: 612pt; height: 792pt; transform: scale(1.1123); transform-origin: 0 0; }
 
 .ln   { position: absolute; background: #000; }
 .logo { position: absolute; display: block; }

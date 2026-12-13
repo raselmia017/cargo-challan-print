@@ -157,20 +157,30 @@ function calcSide(side) {
 /* ---- Seal count ----
    Total = (range 1) + (range 2) + sample seal numbers - broken seal numbers
    A range counts both ends (148449 .. 148483 = 35). Only one end filled = 1 seal.
-   Broken / Sample may hold several numbers ("148450, 148460") or a range ("148450-148452"). */
+   Broken / Sample: one serial = 1 seal; two serials (JP 148450 JP 148455) = range;
+   comma list 148455,56,57,58 = 4 seals (short numbers keep the leading digits). */
 function _intOf(v) { const m = String(v || '').match(/\d+/); return m ? parseInt(m[0], 10) : null; }
 function _countRange(a, b) {
   const x = _intOf(a), y = _intOf(b);
   if (x !== null && y !== null) return Math.abs(y - x) + 1;
   return (x !== null || y !== null) ? 1 : 0;
 }
+function _expand(full, short) {     // "148455" + "58" -> 148458 (short serials keep the leading digits)
+  if (short.length >= full.length) return parseInt(short, 10);
+  return parseInt(full.slice(0, full.length - short.length) + short, 10);
+}
 function _countList(v) {
-  let s = String(v || ''), n = 0;
-  s = s.replace(/(\d+)\s*(?:-{1,2}|–|to)\s*(?:JP\s*[-:]?\s*)?(\d+)/gi, function (_, a, b) {
-    n += Math.abs(parseInt(b, 10) - parseInt(a, 10)) + 1; return ' ';
+  // Comma-separated parts are single seals:  148455,56,57,58  = 4
+  // Two serials in one part are a range:     148450 JP 148455 / 148450-148455 / 148450-55 = 6
+  let n = 0;
+  String(v || '').split(/[,;]+/).forEach(function (part) {
+    const nums = part.match(/\d+/g);
+    if (!nums) return;
+    if (nums.length === 1) { n += 1; return; }
+    const a = parseInt(nums[0], 10), b = _expand(nums[0], nums[nums.length - 1]);
+    n += Math.abs(b - a) + 1;
   });
-  const rest = s.match(/\d+/g);
-  return n + (rest ? rest.length : 0);
+  return n;
 }
 function calcSeals(side) {
   const g = function (f) { return _get(side + '_' + f); };

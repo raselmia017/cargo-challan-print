@@ -1,11 +1,10 @@
 # Cargo Transportation Report (FORM-T) – A4 Challan
 
-A4 white page made with HTML, CSS and JavaScript that copies the layout of `reference/Vessel Dip Format - 02.pdf` point for point. The **Print** button under the page prints the challan on A4 (the button itself is not printed).
+A4 white page made with HTML, CSS and JavaScript that copies the layout of the original "Vessel Dip Format - 02" PDF point for point. The **Print** button under the page prints the challan on A4 (the button itself is not printed).
 
 ## Files
 - `index.html` – everything in one file: the A4 page, Print button, styles, JavaScript (calculations, seal count, printing) and the embedded Carlito font (same letter widths as Calibri, SIL Open Font License)
 - `assets/logo.jpg` – Summit logo taken from the original PDF (kept outside the HTML)
-- `reference/` – backup of the original PDF
 
 ## Filling data from a script
 ```js

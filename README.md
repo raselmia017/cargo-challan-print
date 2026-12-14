@@ -3,11 +3,8 @@
 A4 white page made with HTML, CSS and JavaScript that copies the layout of `reference/Vessel Dip Format - 02.pdf` point for point. The **Print** button under the page prints the challan on A4 (the button itself is not printed).
 
 ## Files
-- `index.html` – the A4 page and the Print button layout
-- `style.css` – A4 size, print rules, fonts
-- `script.js` – fills data and prints
-- `assets/logo.jpg` – Summit logo taken from the original PDF
-- `assets/fonts/` – Carlito (same letter widths as Calibri, SIL Open Font License)
+- `index.html` – everything in one file: the A4 page, Print button, styles, JavaScript (calculations, seal count, printing) and the embedded Carlito font (same letter widths as Calibri, SIL Open Font License)
+- `assets/logo.jpg` – Summit logo taken from the original PDF (kept outside the HTML)
 - `reference/` – backup of the original PDF
 
 ## Filling data from a script
@@ -19,7 +16,7 @@ printChallan();               // open the print dialog
 ```
 Or by URL: `index.html?reportNo=R-101&challanNo=55`
 
-Field names are the `data-field` attributes in `index.html` (see the comment at the top of `script.js`).
+Field names are the `data-field` attributes in `index.html` (see the comment at the top of the `<script>` block in `index.html`).
 
 ## Printing tips
 In the print dialog choose paper **A4**, margins **None**, scale **100%**, and turn on **Background graphics**.
